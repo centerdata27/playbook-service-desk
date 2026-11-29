@@ -6,6 +6,8 @@
 
 **Companion app:** [InTell](https://github.com/centerdata27/intell-guest-requests) ([live demo](https://centerdata27.github.io/intell-guest-requests/)): guests type any request and InTell routes it. IT requests become Playbook tickets. It also opens inside Playbook from the **Guest requests** tab.
 
+**Integration hub:** [Switchboard](https://github.com/centerdata27/switchboard-hotel-integrations) ([live demo](https://centerdata27.github.io/switchboard-hotel-integrations/)) connects the hotel's PMS, work-order tool, IT inbox and smart devices, merges duplicate reports, and sends IT incidents to Playbook as tickets.
+
 Playbook is a service desk prototype built for hotel IT teams. It takes an incoming ticket ("Room 1412 TV shows *No signal*"), matches it against device notes and past fixes, and suggests the fix steps, the priority, and who to escalate to. Every ticket the team resolves is added back to the knowledge base, so it gets more useful each shift.
 
 I built it from my own experience supporting hotel and hospital IT: the same issues come up again and again (TV inputs, guest Wi-Fi captive portals, keycard encoders, frozen POS terminals during dinner service), and the fix usually lives in someone's head or in a PDF nobody opens.
