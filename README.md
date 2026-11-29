@@ -10,6 +10,7 @@ I built it from my own experience supporting hotel and hospital IT: the same iss
 
 ## Features
 
+- **Single sign-on (demo):** "Sign in with Microsoft" / "Sign in with Google" with role-based views: IT agents see everything, department heads see their own department's queue, staff can create and forward tickets. SSO is simulated in the demo; in production it would connect to Microsoft Entra ID or Google Workspace, with roles mapped from groups
 - **Ticket queue** with search and filters for priority, status and department
 - **Live SLA timers** per priority (P1 30 min · P2 2 h · P3 8 h · P4 24 h), with warnings and breach flags
 - **Suggested fixes:** numbered steps, likely cause, escalation path, confidence score and the source notes used
