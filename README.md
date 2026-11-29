@@ -1,7 +1,10 @@
 # Playbook — AI-assisted IT Service Desk for Hotels
 
 **Live demo:** https://centerdata27.github.io/playbook-service-desk/
+
 **How it works (code walkthrough):** https://centerdata27.github.io/playbook-service-desk/how-it-works.html
+
+**Companion app:** [InTell](https://github.com/centerdata27/intell-guest-requests) ([live demo](https://centerdata27.github.io/intell-guest-requests/)): guests type any request and InTell routes it. IT requests become Playbook tickets. It also opens inside Playbook from the **Guest requests** tab.
 
 Playbook is a service desk prototype built for hotel IT teams. It takes an incoming ticket ("Room 1412 TV shows *No signal*"), matches it against device notes and past fixes, and suggests the fix steps, the priority, and who to escalate to. Every ticket the team resolves is added back to the knowledge base, so it gets more useful each shift.
 

@@ -145,12 +145,13 @@ ol.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;
     <p class="gnote" id="ssoNote" role="status"></p>
     <p class="gnote"><b>Demo:</b> single sign-on is simulated. No real Microsoft or Google account is used and nothing leaves this page. In production this connects to the hotel's identity provider (Microsoft Entra ID or Google Workspace), with roles coming from its groups.</p>
     <p class="gnote" style="margin-top:14px"><a href="how-it-works.html" style="color:var(--acc);font-weight:600">See how Playbook works, step by step →</a></p>
+    <p class="gnote" style="margin-top:6px"><a href="https://centerdata27.github.io/intell-guest-requests/" style="color:var(--acc);font-weight:600">Companion app: InTell, for guest requests →</a></p>
   </div>
 </div>
 <header class="top">
   <div class="brand"><span class="mark">P</span>Playbook <span class="prop">IT Service Desk · Sample property</span></div>
   <a class="by" href="https://github.com/centerdata27/playbook-service-desk">Built by Kevin Delacruz · Source on GitHub</a>
-  <nav class="tabs" aria-label="Views"><button id="vQ" aria-pressed="true">Queue</button><button id="vF" aria-pressed="false">Create &amp; forward</button><button id="vH" aria-pressed="false">History</button><button id="vK" aria-pressed="false">Knowledge base</button><a class="tablink" href="how-it-works.html">How it works</a></nav>
+  <nav class="tabs" aria-label="Views"><button id="vQ" aria-pressed="true">Queue</button><button id="vF" aria-pressed="false">Create &amp; forward</button><button id="vH" aria-pressed="false">History</button><button id="vK" aria-pressed="false">Knowledge base</button><button id="vG" aria-pressed="false">Guest requests</button><a class="tablink" href="how-it-works.html">How it works</a></nav>
   <div class="who" id="who"></div>
 </header>
 <section class="kpis" id="kpis" aria-label="Key figures"></section>
@@ -214,6 +215,14 @@ ol.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;
     <ul class="feed" id="feed"></ul>
   </section>
   </div>
+</main>
+
+<main id="viewG" class="kbv" hidden>
+  <section class="card">
+    <div class="ch"><h2>Guest requests · InTell</h2><span class="sp"></span><a class="tag" href="https://centerdata27.github.io/intell-guest-requests/" target="_blank" rel="noopener" style="text-decoration:none;color:var(--acc)">Open full screen ↗</a></div>
+    <p class="gnote" style="margin:0 0 10px">InTell is Playbook's companion app for guests. Guests type any request in their own words, in English or Spanish, and InTell sends it to the right team. IT requests (TVs, Wi-Fi, phones) become Playbook tickets. Try sending one below. <a href="https://github.com/centerdata27/intell-guest-requests" target="_blank" rel="noopener" style="color:var(--acc);font-weight:600">InTell on GitHub</a></p>
+    <iframe id="gframe" data-src="https://centerdata27.github.io/intell-guest-requests/" title="InTell guest request app" loading="lazy" style="width:100%;height:min(1100px,80vh);min-height:560px;border:1px solid var(--line);border-radius:10px;background:#0e2a2c;display:block"></iframe>
+  </section>
 </main>
 
 <main id="viewK" class="kbv" hidden>
@@ -388,8 +397,8 @@ $('queue').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-id]'
 $('kbq').addEventListener('input',renderKB);
 ['hq','hd','hh'].forEach(id=>$(id).addEventListener('input',renderHist));
 $('htab').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;sel=r.dataset.id;$('fs').value='';if(user?.role!=='Department head')$('fd').value=tickets.find(t=>t.id===sel)?.dept||'IT';show('vQ');renderQueue();renderTriage()});
-const VIEWS={vQ:'viewQ',vF:'viewF',vH:'viewH',vK:'viewK'};
-function show(v){for(const[b,m]of Object.entries(VIEWS)){$(m).hidden=b!==v;$(b).setAttribute('aria-pressed',String(b===v))}if(v==='vK')renderKB();if(v==='vF')renderFwd();if(v==='vH')renderHist()}
+const VIEWS={vQ:'viewQ',vF:'viewF',vH:'viewH',vK:'viewK',vG:'viewG'};
+function show(v){for(const[b,m]of Object.entries(VIEWS)){$(m).hidden=b!==v;$(b).setAttribute('aria-pressed',String(b===v))}if(v==='vK')renderKB();if(v==='vF')renderFwd();if(v==='vH')renderHist();if(v==='vG'){const f=$('gframe');if(!f.src)f.src=f.dataset.src}}
 Object.keys(VIEWS).forEach(b=>$(b).addEventListener('click',()=>show(b)));
 const dOpts=DEPTS.map(d=>`<option>${esc(d)}</option>`).join('');
 $('cBy').innerHTML=dOpts;$('cBy').value='IT';$('cTo').innerHTML=dOpts;$('cTo').value='Engineering';
