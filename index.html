@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playbook Service Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: enterprise service desk — dense, quiet, fast to scan; nothing decorative.
+   IDEA: a hotel operations console: queue, SLA clock, routed fix, like a dispatcher's board.
+   PICTURE: the working console itself — queue table left, ticket workspace right.
+   COLOUR and TYPE: white and cool greys, ink #16191d, one blue accent, red only for P1/SLA breach; Figtree.
+   LAYOUT: slim top bar, KPI strip, two-pane workspace that stacks below 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#0e1116);--surf:light-dark(#ffffff,#161a21);--sub:light-dark(#f8f9fb,#1b2029);
+--ink:light-dark(#16191d,#e7eaee);--mute:light-dark(#5b6472,#9aa3b0);--line:light-dark(#e2e5ea,#272d37);
+--acc:light-dark(#0a5cff,#5b93ff);--accbg:light-dark(#eaf1ff,#16264a);--red:light-dark(#d1242f,#ff6b72);--redbg:light-dark(#fdecee,#3a1a1e);
+--amb:light-dark(#9a6700,#e3b341);--ambbg:light-dark(#fff6dd,#33290f);--ok:light-dark(#1a7f37,#56d364);--okbg:light-dark(#e6f4ea,#14301d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px max(2vw,14px);background:var(--surf);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
+.mark{width:28px;height:28px;border-radius:7px;background:var(--ink);color:var(--surf);display:grid;place-items:center;font-size:14px;font-weight:800}
+.prop{color:var(--mute);font-weight:500;font-size:13px;border-left:1px solid var(--line);padding-left:10px}
+.by{font-size:12.5px;color:var(--mute);margin-left:auto;text-decoration:none}.by:hover{color:var(--acc);text-decoration:underline}
+@media(max-width:760px){.by{display:none}}
+.tabs{display:flex;gap:2px;margin-left:auto;background:var(--sub);border:1px solid var(--line);border-radius:8px;padding:2px}
+.tabs button{border:0;background:none;padding:6px 12px;border-radius:6px;min-height:34px;cursor:pointer;color:var(--mute);font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--surf);color:var(--ink);box-shadow:0 1px 2px #0002}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.kpi{background:var(--surf);padding:10px max(2vw,14px)}
+.kpi b{font-size:22px;font-weight:700;display:block;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--mute)}.kpi.alert b{color:var(--red)}
+.ws{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:12px;padding:12px max(2vw,14px);max-width:1600px;margin:0 auto;align-items:start}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:10px}
+.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ch h2{font-size:14px;margin:0;font-weight:700}
+.ch .sp{flex:1}
+input[type=search],select,textarea,input[type=text]{background:var(--surf);border:1px solid var(--line);border-radius:7px;padding:6px 9px;min-height:34px}
+textarea{width:100%;min-height:64px;resize:vertical}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--sub)}
+.filters input{flex:1 1 140px}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;font-weight:600;color:var(--mute);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--sub);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--sub)}
+tbody tr[aria-selected=true]{background:var(--accbg);box-shadow:inset 3px 0 0 var(--acc)}
+.qwrap{max-height:calc(100vh - 230px);min-height:300px;overflow:auto}
+.tid{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sum{display:block;color:var(--ink);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.loc{font-size:12px;color:var(--mute)}
+.pr{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:5px;white-space:nowrap}
+.P1{background:var(--redbg);color:var(--red)}.P2{background:var(--ambbg);color:var(--amb)}.P3{background:var(--accbg);color:var(--acc)}.P4{background:var(--sub);color:var(--mute)}
+.sla{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.sla.breach{color:var(--red);font-weight:700}.sla.warn{color:var(--amb);font-weight:600}.sla.met{color:var(--ok)}
+.st{font-size:12px;white-space:nowrap;color:var(--mute)}.st.Resolved{color:var(--ok)}
+.btn{border:1px solid var(--line);background:var(--surf);border-radius:7px;min-height:34px;padding:0 12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--surf)}
+.btn:disabled{opacity:.55;cursor:wait}
+.dh{padding:14px 16px;border-bottom:1px solid var(--line)}
+.dh .r1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dh h1{font-size:18px;margin:0;font-weight:700}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.f label{display:block;font-size:11.5px;color:var(--mute);margin-bottom:3px}.f select,.f div{width:100%}
+.f div{min-height:34px;display:flex;align-items:center;font-weight:600}
+.desc{padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px;white-space:pre-wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--sub)}
+.status{font-size:12.5px;color:var(--mute)}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,280px)}
+.res .main{padding:14px 16px;border-right:1px solid var(--line)}
+.res .side{padding:14px 16px;display:grid;gap:14px;align-content:start}
+.h3{font-size:11.5px;font-weight:700;color:var(--mute);margin:0 0 6px}
+.res strong{font-size:15px}
+ol.steps{margin:6px 0 0;padding:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+ol.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--accbg);color:var(--acc);font-size:12px;font-weight:700;display:grid;place-items:center}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--acc)}
+.srcl{display:grid;gap:6px}.srcl div{font-size:12.5px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--sub)}
+.srcl b{color:var(--acc);font-weight:600}
+.tag{font-size:11.5px;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.resolve{padding:12px 16px;border-top:1px solid var(--line);background:var(--sub)}
+.resolve .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+.note{font-size:12px;color:var(--mute);padding:8px 12px}
+.kbv{padding:12px max(2vw,14px);max-width:1600px;margin:0 auto}
+.kbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;padding:12px}
+.kbi{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surf)}
+.kbi h3{margin:4px 0;font-size:14px}.kbi p{margin:0;font-size:13px;color:var(--mute)}
+.newt{padding:10px 12px;border-top:1px solid var(--line);display:grid;gap:6px}
+.newt .row{display:flex;gap:6px;flex-wrap:wrap}.newt select{flex:1}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 16px}
+.form .full{grid-column:1/-1}.form input,.form select{width:100%}
+.form .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dtag{font-size:11.5px;font-weight:600;color:var(--acc);white-space:nowrap}
+.msg{width:100%;min-height:150px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--sub)}
+.tl{list-style:none;margin:6px 0 0;padding:0;font-size:12.5px}
+.tl li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.tl time{color:var(--mute);font-variant-numeric:tabular-nums}
+.fd{padding:14px 16px;border-top:1px solid var(--line);display:grid;gap:10px}
+.fwrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.fwrow select{min-width:160px}.fwrow input{flex:1 1 180px}
+[hidden]{display:none!important}
+@media(max-width:600px){.form{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.ws{grid-template-columns:minmax(0,1fr)}.qwrap{max-height:340px}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(n+4){display:none}}
+@media(max-width:600px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.res{grid-template-columns:minmax(0,1fr)}.res .main{border-right:0;border-bottom:1px solid var(--line)}.prop{display:none}.hideS{display:none}}
+@media(prefers-reduced-motion:no-preference){.fade{animation:f .25s ease}@keyframes f{from{opacity:0}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">P</span>Playbook <span class="prop">IT Service Desk · Sample property</span></div>
+  <a class="by" href="https://github.com/centerdata27/playbook-service-desk">Built by Kevin Delacruz · Source on GitHub</a>
+  <nav class="tabs" aria-label="Views"><button id="vQ" aria-pressed="true">Queue</button><button id="vF" aria-pressed="false">Create &amp; forward</button><button id="vK" aria-pressed="false">Knowledge base</button></nav>
+</header>
+<section class="kpis" id="kpis" aria-label="Key figures"></section>
+
+<main id="viewQ" class="ws">
+  <section class="card" aria-label="Ticket queue">
+    <div class="ch"><h2>Queue</h2><span class="sp"></span><span class="tag" id="qcount"></span></div>
+    <div class="filters">
+      <input type="search" id="fq" placeholder="Search tickets" aria-label="Search tickets">
+      <select id="fp" aria-label="Priority"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select>
+      <select id="fd" aria-label="Department"><option value="IT">IT queue</option><option value="">All departments</option></select>
+      <select id="fs" aria-label="Status"><option value="open">Open</option><option value="">All</option><option>New</option><option>In progress</option><option>Resolved</option></select>
+    </div>
+    <div class="qwrap"><table><thead><tr><th>Ticket</th><th>Summary</th><th>Pri</th><th>SLA</th></tr></thead><tbody id="queue"></tbody></table></div>
+    <div class="newt">
+      <label for="newT" class="h3" style="margin:0">Log a ticket</label>
+      <textarea id="newT" placeholder="e.g. Room 1412 TV shows 'No signal' after guest unplugged it"></textarea>
+      <div class="row"><select id="newD" aria-label="Reported by"><option>Front Office</option><option>Housekeeping</option><option>F&amp;B</option><option>Spa</option><option>Finance</option><option>Engineering</option></select><button class="btn dark" id="addT">Create</button></div>
+    </div>
+    <p class="note">Sample tickets and device notes, created for this demo.</p>
+  </section>
+  <section class="card" aria-label="Ticket workspace" id="triage"></section>
+</main>
+
+<main id="viewF" class="ws" hidden>
+  <section class="card" aria-label="Create a ticket">
+    <div class="ch"><h2>Create a ticket</h2></div>
+    <form class="form" id="cForm" novalidate>
+      <div class="f full"><label for="cT">What's the issue?</label><textarea id="cT" required placeholder="e.g. Water leaking from ceiling above bed in room 1807, guest moved"></textarea></div>
+      <div class="f"><label for="cL">Location</label><input type="text" id="cL" placeholder="Room 1807"></div>
+      <div class="f"><label for="cC">Contact (name / ext.)</label><input type="text" id="cC" placeholder="Maria, ext. 4410"></div>
+      <div class="f"><label for="cBy">Reported by</label><select id="cBy"></select></div>
+      <div class="f"><label for="cTo">Send to department</label><select id="cTo"></select></div>
+      <div class="f"><label for="cP">Priority</label><select id="cP"><option value="">Auto</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select></div>
+      <div class="f"><label>Response target</label><div id="cSla">Set from priority</div></div>
+      <div class="f full"><label for="cN">Handoff note for the receiving team</label><textarea id="cN" placeholder="What they need to know, what's been tried, access details"></textarea></div>
+      <div class="f full row"><button class="btn pri" type="submit">Create and forward</button><span class="status" id="cSt" role="status"></span></div>
+    </form>
+  </section>
+  <section class="card" aria-label="Forwarded tickets">
+    <div class="ch"><h2>Forwarded tickets</h2><span class="sp"></span><select id="ffd" aria-label="Filter by department"><option value="">All departments</option></select></div>
+    <div class="qwrap" style="max-height:340px;min-height:0"><table><thead><tr><th>Ticket</th><th>To</th><th>Summary</th><th>Status</th></tr></thead><tbody id="fwd"></tbody></table></div>
+    <div id="fdet"></div>
+  </section>
+</main>
+
+<main id="viewK" class="kbv" hidden>
+  <section class="card">
+    <div class="ch"><h2>Knowledge base</h2><span class="sp"></span><input type="search" id="kbq" placeholder="Search keycard, Wi-Fi, POS, TV…" aria-label="Search knowledge base"></div>
+    <div class="kbg" id="kb"></div>
+  </section>
+</main>
+
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('pb2_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pb2_'+k,JSON.stringify(v))}catch(e){}}};
+const SLA={P1:30,P2:120,P3:480,P4:1440};
+const TEAM=['Unassigned','K. Delacruz','IT on-call','Network vendor','AV vendor','POS vendor','Engineering'];
+const STATUSES=['New','In progress','Resolved'];
+const DEPTS=['IT','Engineering','Housekeeping','Front Office','F&B','Security','Spa','Finance','Reservations','Concierge','Human Resources'];
+const slaLabel=p=>{const m=SLA[p];return m<60?m+' min':m/60+' h'};
+const hist=(t,a)=>{(t.history=t.history||[]).push({at:now(),a})};
+
+const BASE_KB=[
+{id:'KB-TV1',type:'Device note',dept:'Rooms AV',title:'Guest room TV: "No signal"',text:'Hospitality TVs lose the IPTV input if guests change source or unplug the set-top box. Press Home on the remote and select the TV/IPTV input. If the set-top box light is off, reseat its power and HDMI. If the channel list is empty, reboot the room set-top box from the TV management console.',keys:'tv television no signal hdmi input channel set-top box remote black screen'},
+{id:'KB-TV2',type:'Device note',dept:'Rooms AV',title:'Guest room TV will not turn on',text:'Check the wall outlet and power strip behind the TV. Try the side power button. Replace remote batteries. If the standby light blinks red, unplug for 60 seconds. If still dead, log for engineering and offer the guest a room move or loaner TV.',keys:'tv television not turning on power dead remote standby light'},
+{id:'KB-WIFI',type:'Device note',dept:'Network',title:'Guest Wi-Fi: connected but no internet',text:'Usually the captive portal did not load. Ask the guest to open a plain http site or forget and rejoin the network. Check the guest is not over the device limit in the Wi-Fi gateway. If a whole floor is affected, check access point status in the wireless controller and escalate to the network vendor.',keys:'wifi internet wireless network captive portal login slow access point floor connect'},
+{id:'KB-KEY',type:'Device note',dept:'Door locks',title:'Keycards not opening room doors',text:'Most common cause: card demagnetised by a phone or re-encoded for a new stay. Re-encode at the front desk encoder. If several cards fail on one door, the lock battery is likely low: read the lock with the handheld programmer and replace batteries. If the encoder fails, restart the lock server service and check its link to the PMS.',keys:'keycard door lock room access encoder magnetic rfid battery'},
+{id:'KB-POS',type:'Device note',dept:'F&B systems',title:'Restaurant POS terminal frozen or offline',text:'Restart the terminal (hold power 10 seconds). If it shows offline, check the network cable and that the POS server service is running. Orders entered offline sync once reconnected; do not re-enter them. If all terminals are down during service, switch to manual checks and call POS vendor support. P1 during meal periods.',keys:'pos point of sale terminal restaurant bar frozen offline order card payment kitchen printer'},
+{id:'KB-PRN',type:'Device note',dept:'End user',title:'Office printer jobs stuck in queue',text:'Clear the print queue on the print server, restart the spooler service, power-cycle the printer. Check for a paper jam and toner. If only one user is affected, remove and re-add the printer on their PC.',keys:'printer print queue stuck jam toner spooler office paper'},
+{id:'KB-PMS',type:'Device note',dept:'Front Office systems',title:'PMS slow or logging users out',text:'Check whether one workstation or all are affected. For one PC: clear browser cache, confirm time sync, restart. For all users: check the PMS vendor status page, then escalate to the PMS vendor. Front desk can use the downtime report for check-ins.',keys:'pms property management system front desk check-in slow logout logging reservations login workstations'},
+{id:'KB-PHN',type:'Device note',dept:'Telecom',title:'Room phone has no dial tone',text:'Reseat the line cable at the handset and wall jack. Swap the handset with a known-good one. If still dead, check the extension in the phone system admin and escalate to the telecom vendor.',keys:'phone telephone dial tone room extension handset voicemail call'},
+{id:'PAST-0812',type:'Past fix',dept:'End user',title:'Spa check-in iPad stuck on Apple ID screen',text:'Resolved: device signed out after an iOS update. Signed back into the managed Apple ID via the device management console and re-pushed the spa app. 15 min.',keys:'ipad tablet spa apple id password update mdm app signed out'},
+{id:'PAST-0907',type:'Past fix',dept:'Rooms AV',title:'Whole 9th floor TVs lost channels',text:'Resolved: IPTV headend switch port for floor 9 had dropped. Rebooted the floor switch; channels returned. Logged with AV vendor. 40 min.',keys:'tv channels floor iptv switch headend outage multiple rooms'},
+{id:'PAST-1003',type:'Past fix',dept:'End user',title:'Concierge PC cannot open shared drive',text:'Resolved: password expired and mapped drive kept old credentials. Reset password, cleared saved credentials, remapped drive. 10 min.',keys:'shared drive network drive password expired access denied pc folder'},
+{id:'PAST-1019',type:'Past fix',dept:'Door locks',title:'Front desk keycard encoder not responding',text:'Resolved: USB encoder lost connection after Windows update. Reinstalled driver, restarted lock server service, test card encoded. 20 min.',keys:'keycard encoder front desk usb driver lock server not responding'}
+];
+const now=()=>Date.now(),M=60000;
+const BASE_T=[
+['T-2041','Room 1412 guest says TV shows "No signal" after their kid was playing with the remote.','Room 1412','Front Office','P2',14],
+['T-2042','VIP in suite 3501 can connect to Wi-Fi but nothing loads. Guest is on a work call in 20 minutes.','Suite 3501','Front Office','P1',9],
+['T-2043','Bar POS terminal 2 frozen on payment screen during dinner service.','Lobby bar','F&B','P1',24],
+['T-2044','Keycard stopped working for room 2210, re-made it once already and still not opening.','Room 2210','Front Office','P2',95],
+['T-2045','Finance office printer has 30 jobs stuck, nothing printing.','Finance office','Finance','P3',140],
+['T-2046','Front desk says the PMS keeps logging them out every few minutes on all 4 workstations.','Front desk','Front Office','P1',41],
+['T-2047','Spa reception iPad is asking for an Apple ID password after updating overnight.','Spa','Spa','P3',300]
+].map(([id,text,loc,by,pri,ago])=>({id,text,loc,by,pri,status:'New',owner:'Unassigned',created:now()-ago*M}));
+
+let kb=BASE_KB.concat(store.get('learned',[]));
+let tickets=store.get('tickets',null)||BASE_T;
+tickets.forEach(t=>{t.dept=t.dept||'IT';if(!t.history)t.history=[{at:t.created,a:'Logged by '+t.by}]});
+let results=store.get('results',{});
+let fsel=null;
+let sel=tickets.find(t=>t.status!=='Resolved')?.id||tickets[0]?.id;
+let sampleFn=null;
+
+const STOP=new Set('the a an is are was to of and in on for it its my our at with not after before has have had be been this that they them their guest says said just still once already every few some minutes room suite nothing'.split(' '));
+const toks=s=>String(s).toLowerCase().replace(/wi-fi/g,'wifi').replace(/key ?card/g,'keycard').match(/[a-z0-9]+/g)?.filter(w=>w.length>1&&!STOP.has(w))||[];
+function retrieve(text,n=4){const q=toks(text);
+  return kb.map(e=>{const k=new Set(toks(e.keys)),b=new Set(toks(e.title+' '+e.text));let s=0;for(const w of q){if(k.has(w))s+=3;else if(b.has(w))s+=1}return{e,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,n)}
+function guessPri(text){const t=text.toLowerCase();
+  if(/\b(vip|all|whole|outage|dinner|lunch|breakfast|service)\b/.test(t))return'P1';
+  if(/\b(guest|room|suite|keycard|door|tv)\b/.test(t))return'P2';
+  return'P3'}
+function slaInfo(t){const due=t.created+SLA[t.pri]*M;
+  if(t.status==='Resolved')return{txt:t.resolvedAt&&t.resolvedAt<=due?'Met':'Missed',cls:t.resolvedAt&&t.resolvedAt<=due?'met':'breach',breach:false};
+  const left=Math.round((due-now())/M),a=Math.abs(left),f=a>=60?Math.floor(a/60)+'h '+(a%60)+'m':a+'m';
+  return left<0?{txt:'-'+f+' breached',cls:'breach',breach:true}:{txt:f+' left',cls:left<=SLA[t.pri]*.25?'warn':'',breach:false}}
+const ago=ms=>{const m=Math.round((now()-ms)/M);return m<60?m+'m ago':Math.floor(m/60)+'h '+(m%60)+'m ago'};
+
+function localSuggest(t){const m=retrieve(t.text),top=m[0];
+  const steps=top?top.e.text.split(/(?<=\.)\s+/).filter(s=>!/^Resolved:/i.test(s)).slice(0,5):['Gather detail: exact location, device, when it started and how many users are affected.'];
+  if(top&&/^Resolved:/i.test(top.e.text))steps.unshift('Matches a past fix: '+top.e.text.replace(/^Resolved:\s*/,''));
+  return{source:'match',category:top?top.e.dept:'Unclassified',priority:t.pri,summary:top?top.e.title:'No close match in the knowledge base',likely_cause:top?'Closest knowledge base match: '+top.e.title+'.':'Unknown — gather more detail.',steps,escalate:/escalate|vendor|engineering/i.test(top?.e.text||'')?'Vendor or engineering if the steps above fail.':null,confidence:top?Math.min(90,35+top.s*8):15,sources:m.map(x=>x.e.id)}}
+
+async function aiSuggest(t){const m=retrieve(t.text,5);
+  const ctx=m.map(x=>`[${x.e.id}] (${x.e.type}) ${x.e.title}: ${x.e.text}`).join('\n')||'(no matching notes)';
+  const prompt=`You are Playbook, the IT triage assistant for a luxury hotel's IT service desk. Suggest a fix for the ticket below using the knowledge base notes first, then general IT knowledge. Cite the note ids you used. Priority rules: P1 = guest-impacting during service, VIP, or many users/systems down; P2 = single guest room or guest-facing issue; P3 = back-office single user; P4 = request or low impact.
+
+TICKET ${t.id} | location: ${t.loc} | reported by: ${t.by}
+${t.text}
+
+KNOWLEDGE BASE:
+${ctx}
+
+Reply with JSON only:
+{"category":"system area","priority":"P1|P2|P3|P4","summary":"one line","likely_cause":"one sentence","steps":["short imperative step"],"escalate":"who and when, or null","confidence":0-100,"sources":["note ids"]}`;
+  let v;
+  if(typeof sampleFn.json==='function')v=await sampleFn.json(prompt,{modelTier:'quick'});
+  else{const r=await sampleFn(prompt,{modelTier:'quick'});v=JSON.parse(r.text.replace(/^[^{]*/,'').replace(/[^}]*$/,''))}
+  if(!v||!Array.isArray(v.steps))throw new Error('Unexpected answer');
+  v.source='ai';return v}
+
+function save(){store.set('tickets',tickets);store.set('results',results);store.set('learned',kb.filter(e=>e.learned))}
+
+function renderKpis(){
+  const open=tickets.filter(t=>t.status!=='Resolved'),res=tickets.filter(t=>t.status==='Resolved');
+  const br=open.filter(t=>slaInfo(t).breach).length,p1=open.filter(t=>t.pri==='P1').length;
+  const met=res.length?Math.round(res.filter(t=>t.resolvedAt<=t.created+SLA[t.pri]*M).length/res.length*100)+'%':'—';
+  $('kpis').innerHTML=[[open.length,'Open tickets',''],[p1,'Open P1',p1?'alert':''],[br,'SLA breached',br?'alert':''],[res.length,'Resolved',''],[met,'SLA met (resolved)','']]
+   .map(([b,s,c])=>`<div class="kpi ${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}
+
+function filtered(){const q=toks($('fq').value),p=$('fp').value,s=$('fs').value,d=$('fd').value;
+  return tickets.filter(t=>(!d||t.dept===d)&&(!p||t.pri===p)&&(s===''||(s==='open'?t.status!=='Resolved':t.status===s))&&(!q.length||q.every(w=>toks(t.text+' '+t.loc+' '+t.id).some(x=>x.startsWith(w)))))
+   .sort((a,b)=>(a.status==='Resolved')-(b.status==='Resolved')||a.pri.localeCompare(b.pri)||(a.created+SLA[a.pri]*M)-(b.created+SLA[b.pri]*M))}
+
+function renderQueue(){const list=filtered();$('qcount').textContent=list.length+' shown';
+  $('queue').innerHTML=list.map(t=>{const s=slaInfo(t);return`<tr data-id="${esc(t.id)}" aria-selected="${t.id===sel}" tabindex="0"><td><span class="tid">${esc(t.id)}</span><br><span class="st ${esc(t.status.replace(' ',''))}">${esc(t.status)}</span></td><td><span class="sum">${esc(t.text)}</span><span class="loc">${t.dept!=='IT'?`<span class="dtag">→ ${esc(t.dept)}</span> · `:''}${esc(t.loc)} · ${esc(ago(t.created))}</span></td><td><span class="pr ${esc(t.pri)}">${esc(t.pri)}</span></td><td><span class="sla ${s.cls}">${esc(s.txt)}</span></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No tickets match.</td></tr>'}
+
+function opts(list,v){return list.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}
+function renderTriage(status=''){const t=tickets.find(x=>x.id===sel);
+  if(!t){$('triage').innerHTML='<p class="empty">Select a ticket from the queue.</p>';return}
+  const r=results[t.id],s=slaInfo(t);
+  let h=`<div class="dh"><div class="r1"><h1>${esc(t.id)}</h1><span class="pr ${esc(t.pri)}">${esc(t.pri)}</span><span class="sla ${s.cls}">${esc(s.txt)}</span><span class="sp" style="flex:1"></span><span class="tag">Reported by ${esc(t.by)}</span></div>
+  <div class="fields"><div class="f"><label for="eS">Status</label><select id="eS">${opts(STATUSES,t.status)}</select></div><div class="f"><label for="eP">Priority</label><select id="eP">${opts(['P1','P2','P3','P4'],t.pri)}</select></div><div class="f"><label for="eO">Assigned to</label><select id="eO">${opts(TEAM,t.owner)}</select></div><div class="f"><label>Location</label><div>${esc(t.loc)}</div></div></div></div>
+  <div class="desc">${esc(t.text)}</div>
+  <div class="actions"><button class="btn pri" id="goAI">${r?'Re-run AI suggestion':'Suggest fix'}</button><button class="btn" id="goLocal">Match from knowledge base</button><span class="status" id="st" role="status">${esc(status)}</span></div>`;
+  if(r){const srcs=(r.sources||[]).map(id=>kb.find(e=>e.id===id)).filter(Boolean),c=Math.max(0,Math.min(100,Math.round(+r.confidence||0)));
+    h+=`<div class="res fade"><div class="main"><p class="h3">${r.source==='ai'?'AI suggestion':'Knowledge base match'}</p><strong>${esc(r.summary)}</strong><p style="margin:4px 0 8px;color:var(--mute)">${esc(r.likely_cause)}</p><ol class="steps">${(r.steps||[]).map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ol></div>
+    <div class="side"><div><p class="h3">Suggested priority · area</p><span class="pr ${esc(r.priority)}">${esc(r.priority)}</span> <span class="tag">${esc(r.category)}</span>${r.priority!==t.pri&&/^P[1-4]$/.test(r.priority)?` <button class="btn" id="applyP" style="min-height:28px;margin-top:6px">Apply ${esc(r.priority)}</button>`:''}</div>
+    <div><p class="h3">Confidence ${c}%</p><div class="bar"><i style="width:${c}%"></i></div></div>
+    ${r.escalate?`<div><p class="h3">Escalation</p>${esc(r.escalate)}</div>`:''}
+    <div><p class="h3">Sources</p><div class="srcl">${srcs.map(e=>`<div><b>${esc(e.id)}</b> ${esc(e.title)}</div>`).join('')||'<div>No matching notes yet.</div>'}</div></div></div></div>`}
+  h+=t.status==='Resolved'?`<div class="resolve"><p class="h3">Resolution</p>${esc(t.fix||'Resolved')}</div>`:`<div class="resolve"><label class="h3" for="fixT" style="display:block">Resolution notes (added to the knowledge base)</label><textarea id="fixT" placeholder="What fixed it? e.g. Reseated set-top box HDMI, switched input to IPTV"></textarea><div class="row"><button class="btn dark" id="resolve">Resolve ticket</button></div>
+  <p class="h3" style="margin-top:14px">Not an IT issue? Forward it</p><div class="fwrow"><select id="fwTo" aria-label="Forward to department">${DEPTS.filter(d=>d!==t.dept).map(d=>`<option>${esc(d)}</option>`).join('')}</select><input type="text" id="fwN" placeholder="Note for the receiving team" aria-label="Forward note"><button class="btn" id="fwGo">Forward</button></div></div>`;
+  h+=timeline(t,'resolve');
+  $('triage').innerHTML=h}
+function timeline(t,cls){return`<div class="${cls}"><p class="h3">Activity</p><ul class="tl">${(t.history||[]).slice().reverse().map(x=>`<li><time>${esc(ago(x.at))}</time><span>${esc(x.a)}</span></li>`).join('')}</ul></div>`}
+function handoff(t){return`[${t.pri}] ${t.id} — forwarded to ${t.dept}
+Location: ${t.loc}
+Reported by: ${t.by}${t.contact?' · contact: '+t.contact:''}
+Issue: ${t.text}
+Note: ${t.note||'—'}
+Response target: ${slaLabel(t.pri)} (${slaInfo(t).txt})
+Sent from Playbook IT Service Desk`}
+function forward(t,to,note){t.dept=to;if(note)t.note=note;t.fwd=true;t.status=t.status==='Resolved'?'New':t.status;t.owner='Unassigned';hist(t,'Forwarded to '+to+(note?': '+note:''))}
+function renderFwd(){const d=$('ffd').value,list=tickets.filter(t=>t.fwd&&(!d||t.dept===d)).sort((a,b)=>(a.status==='Resolved')-(b.status==='Resolved')||b.history.at(-1).at-a.history.at(-1).at);
+  $('fwd').innerHTML=list.map(t=>`<tr data-id="${esc(t.id)}" aria-selected="${t.id===fsel}" tabindex="0"><td><span class="tid">${esc(t.id)}</span><br><span class="pr ${esc(t.pri)}">${esc(t.pri)}</span></td><td><span class="dtag">${esc(t.dept)}</span></td><td><span class="sum">${esc(t.text)}</span><span class="loc">${esc(t.loc)} · ${esc(ago(t.created))}</span></td><td><span class="st ${esc(t.status.replace(' ',''))}">${esc(t.status)}</span><br><span class="sla ${slaInfo(t).cls}">${esc(slaInfo(t).txt)}</span></td></tr>`).join('')||'<tr><td colspan="4" class="empty">Nothing forwarded yet. Create a ticket on the left.</td></tr>';
+  const t=tickets.find(x=>x.id===fsel&&x.fwd);
+  $('fdet').innerHTML=t?`<div class="fd fade"><div class="r1" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>${esc(t.id)} → ${esc(t.dept)}</strong><span class="sp" style="flex:1"></span><label class="h3" for="fS" style="margin:0">Status</label><select id="fS">${opts(STATUSES,t.status)}</select></div>
+  <div><p class="h3">Handoff message</p><textarea class="msg" id="fMsg" readonly>${esc(handoff(t))}</textarea><div class="fwrow"><button class="btn dark" id="fCopy">Copy message</button><select id="fRe" aria-label="Re-route to">${DEPTS.filter(x=>x!==t.dept).map(x=>`<option>${esc(x)}</option>`).join('')}</select><button class="btn" id="fReGo">Re-route</button><span class="status" id="fSt" role="status"></span></div><p class="note" style="padding:6px 0 0">Paste it into email, Teams or your department's system. Playbook doesn't send messages for you yet.</p></div>${timeline(t,'')}</div>`:''}
+
+function renderKB(){const q=$('kbq').value.trim(),list=q?retrieve(q,50).map(x=>x.e):kb.slice().reverse();
+  $('kb').innerHTML=list.map(e=>`<article class="kbi"><span class="tag">${esc(e.id)}</span> <span class="tag">${esc(e.type)}</span> <span class="tag">${esc(e.dept)}</span><h3>${esc(e.title)}</h3><p>${esc(e.text)}</p></article>`).join('')||'<p class="empty">No notes match.</p>'}
+function renderAll(s){renderKpis();renderQueue();renderTriage(s);renderKB();renderFwd()}
+
+function pick(id){sel=id;renderQueue();renderTriage()}
+$('queue').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)pick(r.dataset.id)});
+$('queue').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;
+  if(e.key==='Enter')pick(r.dataset.id);
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=e.key==='ArrowDown'?r.nextElementSibling:r.previousElementSibling;if(n?.dataset.id){pick(n.dataset.id);$('queue').querySelector(`tr[data-id="${CSS.escape(n.dataset.id)}"]`)?.focus()}}});
+['fq','fp','fs','fd'].forEach(id=>$(id).addEventListener('input',renderQueue));
+$('kbq').addEventListener('input',renderKB);
+const VIEWS={vQ:'viewQ',vF:'viewF',vK:'viewK'};
+function show(v){for(const[b,m]of Object.entries(VIEWS)){$(m).hidden=b!==v;$(b).setAttribute('aria-pressed',String(b===v))}if(v==='vK')renderKB();if(v==='vF')renderFwd()}
+Object.keys(VIEWS).forEach(b=>$(b).addEventListener('click',()=>show(b)));
+const dOpts=DEPTS.map(d=>`<option>${esc(d)}</option>`).join('');
+$('cBy').innerHTML=dOpts;$('cBy').value='IT';$('cTo').innerHTML=dOpts;$('cTo').value='Engineering';
+$('fd').innerHTML+=DEPTS.filter(d=>d!=='IT').map(d=>`<option>${esc(d)}</option>`).join('');
+$('ffd').innerHTML+=DEPTS.map(d=>`<option>${esc(d)}</option>`).join('');
+const cPri=()=>$('cP').value||guessPri($('cT').value);
+const cSla=()=>{$('cSla').textContent=$('cT').value.trim()||$('cP').value?cPri()+' · respond within '+slaLabel(cPri()):'Set from priority'};
+['cT','cP'].forEach(id=>$(id).addEventListener('input',cSla));
+$('ffd').addEventListener('input',renderFwd);
+$('cForm').addEventListener('submit',e=>{e.preventDefault();const v=$('cT').value.trim();if(!v){$('cT').focus();$('cSt').textContent='Describe the issue first.';return}
+  const n=Math.max(2040,...tickets.map(t=>+t.id.split('-')[1]||0))+1,to=$('cTo').value,by=$('cBy').value;
+  const t={id:'T-'+n,text:v,loc:$('cL').value.trim()||by,by,contact:$('cC').value.trim(),pri:cPri(),status:'New',owner:'Unassigned',created:now(),dept:'IT',history:[{at:now(),a:'Logged by '+by}]};
+  tickets.unshift(t);if(to!=='IT')forward(t,to,$('cN').value.trim());else if($('cN').value.trim())t.note=$('cN').value.trim();
+  fsel=t.fwd?t.id:fsel;if(!t.fwd)sel=t.id;
+  ['cT','cL','cC','cN'].forEach(id=>$(id).value='');$('cP').value='';cSla();save();renderAll();
+  $('cSt').textContent=t.fwd?t.id+' forwarded to '+to+'. Copy the handoff message on the right.':t.id+' created in the IT queue.'});
+$('fwd').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r){fsel=r.dataset.id;renderFwd()}});
+$('fwd').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-id]');if(r&&e.key==='Enter'){fsel=r.dataset.id;renderFwd()}});
+$('fdet').addEventListener('change',e=>{const t=tickets.find(x=>x.id===fsel);if(!t||e.target.id!=='fS')return;
+  t.status=e.target.value;if(t.status==='Resolved')t.resolvedAt=now();else delete t.resolvedAt;hist(t,t.dept+' set status: '+t.status);save();renderAll()});
+$('fdet').addEventListener('click',e=>{const t=tickets.find(x=>x.id===fsel);if(!t)return;
+  if(e.target.id==='fCopy'){const m=$('fMsg'),done=()=>{$('fSt').textContent='Copied.'};
+    try{navigator.clipboard.writeText(m.value).then(done,()=>{m.select();$('fSt').textContent='Selected — press Ctrl/Cmd+C.'})}catch(err){m.select();$('fSt').textContent='Selected — press Ctrl/Cmd+C.'}}
+  if(e.target.id==='fReGo'){forward(t,$('fRe').value,'');save();renderAll()}});
+$('addT').addEventListener('click',()=>{const v=$('newT').value.trim();if(!v)return;
+  const n=Math.max(2040,...tickets.map(t=>+t.id.split('-')[1]||0))+1,m=v.match(/\b(room|suite)\s*\d+/i);
+  tickets.unshift({id:'T-'+n,text:v,loc:m?m[0][0].toUpperCase()+m[0].slice(1):$('newD').value,by:$('newD').value,pri:guessPri(v),status:'New',owner:'Unassigned',created:now(),dept:'IT',history:[{at:now(),a:'Logged by '+$('newD').value}]});
+  sel='T-'+n;$('newT').value='';$('fs').value='open';save();renderAll('Ticket created. Run a suggestion to triage it.')});
+$('triage').addEventListener('change',e=>{const t=tickets.find(x=>x.id===sel);if(!t)return;
+  if(e.target.id==='eS'){t.status=e.target.value;if(t.status==='Resolved')t.resolvedAt=t.resolvedAt||now();else delete t.resolvedAt;hist(t,'Status: '+t.status)}
+  if(e.target.id==='eP'){t.pri=e.target.value;hist(t,'Priority: '+t.pri)}
+  if(e.target.id==='eO'){t.owner=e.target.value;hist(t,'Assigned to '+t.owner);if(t.status==='New'&&t.owner!=='Unassigned')t.status='In progress'}
+  save();renderAll()});
+$('triage').addEventListener('click',async e=>{const t=tickets.find(x=>x.id===sel);if(!t)return;const id=e.target.id;
+  if(id==='fwGo'){const to=$('fwTo').value;forward(t,to,$('fwN').value.trim());fsel=t.id;sel=filtered()[0]?.id||null;save();renderAll();return}
+  if(id==='applyP'){t.pri=results[t.id].priority;save();renderAll('Priority updated.')}
+  if(id==='goLocal'){results[t.id]=localSuggest(t);save();renderAll('Matched against the knowledge base.')}
+  if(id==='goAI'){if(!sampleFn){results[t.id]=localSuggest(t);save();renderAll('Demo mode: suggestion matched from the knowledge base.');return}
+    e.target.disabled=true;$('st').textContent='Analysing ticket against knowledge base…';
+    try{results[t.id]=await aiSuggest(t);if(t.status==='New')t.status='In progress';save();renderAll('AI suggestion ready.')}
+    catch(err){results[t.id]=localSuggest(t);save();renderAll(err&&err.code==='rate_limited'?'AI is busy; showing the knowledge base match. Try again shortly.':'AI could not answer; showing the knowledge base match.')}}
+  if(id==='resolve'){const f=$('fixT').value.trim();if(!f){$('fixT').focus();return}
+    t.status='Resolved';t.fix=f;t.resolvedAt=now();hist(t,'Resolved: '+f);
+    kb.push({id:'PAST-'+t.id.split('-')[1],type:'Past fix',dept:results[t.id]?.category||'IT',title:t.text.slice(0,80),text:'Resolved: '+f,keys:toks(t.text+' '+f).join(' '),learned:true});
+    sel=filtered().find(x=>x.status!=='Resolved')?.id||t.id;save();renderAll('Resolved and added to the knowledge base.')}});
+
+renderAll();
+const tick=setInterval(()=>{renderKpis();renderQueue()},30000);
+try{window.claude?.use?.('sample')?.then(s=>{sampleFn=s}).catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
