@@ -16,7 +16,9 @@ I built it from my own experience supporting hotel and hospital IT: the same iss
 - **Suggested fixes:** numbered steps, likely cause, escalation path, confidence score and the source notes used
 - **AI mode** (when hosted on Claude): sends the ticket plus the top matching notes to an LLM and gets back structured JSON (priority, category, steps, escalation, sources)
 - **Knowledge base matching** (works anywhere, no API key): weighted keyword retrieval over device notes and past fixes
-- **Learning loop:** resolution notes become new "past fix" entries automatically
+- **One-click resolve:** "Resolved with suggested fix", or explain what you did instead; the queue updates the status right away, and resolved tickets can be reopened
+- **Learning loop:** every resolution becomes a new "past fix", and notes confirmed by a one-click resolve rank higher in future matches
+- **History tab:** resolved tickets with how each was fixed, who fixed it, time to resolve and SLA result, plus a live activity feed and stats (share resolved by suggestion, average time to resolve)
 - **Create & forward:** log tickets for other departments (Engineering, Housekeeping, Security, F&B…), with a ready-to-copy handoff message, re-routing and status tracking
 - **Activity log** on every ticket: logged, assigned, forwarded, status changes, resolved
 - **KPI strip:** open tickets, open P1s, SLA breaches, resolved, SLA met %

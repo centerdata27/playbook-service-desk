@@ -56,7 +56,13 @@ tbody tr[aria-selected=true]{background:var(--accbg);box-shadow:inset 3px 0 0 va
 .pr{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:5px;white-space:nowrap}
 .P1{background:var(--redbg);color:var(--red)}.P2{background:var(--ambbg);color:var(--amb)}.P3{background:var(--accbg);color:var(--acc)}.P4{background:var(--sub);color:var(--mute)}
 .sla{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.sla.breach{color:var(--red);font-weight:700}.sla.warn{color:var(--amb);font-weight:600}.sla.met{color:var(--ok)}
-.st{font-size:12px;white-space:nowrap;color:var(--mute)}.st.Resolved{color:var(--ok)}
+.st{display:inline-block;font-size:11.5px;font-weight:600;white-space:nowrap;color:var(--mute);background:var(--sub);border:1px solid var(--line);border-radius:5px;padding:0 6px;margin-top:3px}.st.Resolved{color:var(--ok);background:var(--okbg);border-color:transparent}.st.Inprogress{color:var(--acc);background:var(--accbg);border-color:transparent}
+tbody tr.isres td{opacity:.72}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;align-items:start}
+.feed{list-style:none;margin:0;padding:0 12px 12px;max-height:620px;overflow:auto}.feed li{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}.feed time{color:var(--mute);font-variant-numeric:tabular-nums}.feed b{font-weight:600}
+.how{font-size:11.5px;font-weight:600;border-radius:5px;padding:1px 7px;white-space:nowrap}.how.s{background:var(--accbg);color:var(--acc)}.how.n{background:var(--sub);color:var(--mute);border:1px solid var(--line)}
+@media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)}}
 .btn{border:1px solid var(--line);background:var(--surf);border-radius:7px;min-height:34px;padding:0 12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.dark{background:var(--ink);border-color:var(--ink);color:var(--surf)}
@@ -141,7 +147,7 @@ ol.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;
 <header class="top">
   <div class="brand"><span class="mark">P</span>Playbook <span class="prop">IT Service Desk · Sample property</span></div>
   <a class="by" href="https://github.com/centerdata27/playbook-service-desk">Built by Kevin Delacruz · Source on GitHub</a>
-  <nav class="tabs" aria-label="Views"><button id="vQ" aria-pressed="true">Queue</button><button id="vF" aria-pressed="false">Create &amp; forward</button><button id="vK" aria-pressed="false">Knowledge base</button></nav>
+  <nav class="tabs" aria-label="Views"><button id="vQ" aria-pressed="true">Queue</button><button id="vF" aria-pressed="false">Create &amp; forward</button><button id="vH" aria-pressed="false">History</button><button id="vK" aria-pressed="false">Knowledge base</button></nav>
   <div class="who" id="who"></div>
 </header>
 <section class="kpis" id="kpis" aria-label="Key figures"></section>
@@ -153,7 +159,7 @@ ol.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;
       <input type="search" id="fq" placeholder="Search tickets" aria-label="Search tickets">
       <select id="fp" aria-label="Priority"><option value="">All priorities</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select>
       <select id="fd" aria-label="Department"><option value="IT">IT queue</option><option value="">All departments</option></select>
-      <select id="fs" aria-label="Status"><option value="open">Open</option><option value="">All</option><option>New</option><option>In progress</option><option>Resolved</option></select>
+      <select id="fs" aria-label="Status"><option value="">All statuses</option><option value="open">Open</option><option>New</option><option>In progress</option><option>Resolved</option></select>
     </div>
     <div class="qwrap"><table><thead><tr><th>Ticket</th><th>Summary</th><th>Pri</th><th>SLA</th></tr></thead><tbody id="queue"></tbody></table></div>
     <div class="newt">
@@ -188,6 +194,25 @@ ol.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;
   </section>
 </main>
 
+<main id="viewH" class="kbv" hidden>
+  <section class="kpis card" id="hk" aria-label="History figures" style="border-radius:10px;overflow:hidden;margin-bottom:12px"></section>
+  <div class="hgrid">
+  <section class="card" aria-label="Resolved tickets">
+    <div class="ch"><h2>Resolved tickets</h2><span class="sp"></span><span class="tag" id="hcount"></span></div>
+    <div class="filters">
+      <input type="search" id="hq" placeholder="Search history" aria-label="Search history">
+      <select id="hd" aria-label="Department"><option value="">All departments</option></select>
+      <select id="hh" aria-label="How it was resolved"><option value="">Any resolution</option><option value="suggestion">Suggested fix</option><option value="notes">Own notes</option></select>
+    </div>
+    <div class="qwrap" style="max-height:620px"><table><thead><tr><th>Ticket</th><th>Summary</th><th>Resolved with</th><th class="hideS">Time</th></tr></thead><tbody id="htab"></tbody></table></div>
+  </section>
+  <section class="card" aria-label="Activity feed">
+    <div class="ch"><h2>Activity</h2></div>
+    <ul class="feed" id="feed"></ul>
+  </section>
+  </div>
+</main>
+
 <main id="viewK" class="kbv" hidden>
   <section class="card">
     <div class="ch"><h2>Knowledge base</h2><span class="sp"></span><input type="search" id="kbq" placeholder="Search keycard, Wi-Fi, POS, TV…" aria-label="Search knowledge base"></div>
@@ -199,7 +224,7 @@ ol.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;
 {
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{const v=localStorage.getItem('pb2_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pb2_'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('pb3_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pb3_'+k,JSON.stringify(v))}catch(e){}}};
 const SLA={P1:30,P2:120,P3:480,P4:1440};
 const TEAM=['Unassigned','K. Delacruz','IT on-call','Network vendor','AV vendor','POS vendor','Engineering'];
 const STATUSES=['New','In progress','Resolved'];
@@ -232,8 +257,16 @@ const BASE_T=[
 ['T-2046','Front desk says the PMS keeps logging them out every few minutes on all 4 workstations.','Front desk','Front Office','P1',41],
 ['T-2047','Spa reception iPad is asking for an Apple ID password after updating overnight.','Spa','Spa','P3',300]
 ].map(([id,text,loc,by,pri,ago])=>({id,text,loc,by,pri,status:'New',owner:'Unassigned',created:now()-ago*M}));
+[['T-2036','Guest in room 1210 can\'t get online on a laptop; phone connects fine.','Room 1210','Front Office','P2',1500,18,'suggestion','Followed the suggested fix: Guest Wi-Fi: connected but no internet','Alex Rivera'],
+ ['T-2037','Room 905 TV stuck on the hotel welcome screen, no channels.','Room 905','Housekeeping','P2',1320,26,'notes','Set-top box had frozen. Rebooted it from the TV management console; channels came back.','Alex Rivera'],
+ ['T-2039','Restaurant host stand printer offline right before brunch.','Restaurant','F&B','P2',900,12,'suggestion','Followed the suggested fix: Office printer jobs stuck in queue','Priya Shah'],
+ ['T-2040','Concierge PC password expired, locked out of the shared drive.','Concierge','Concierge','P3',700,9,'notes','Reset the password, cleared saved credentials and remapped the drive.','Priya Shah']
+].forEach(([id,text,loc,by,pri,ago,mins,how,fix,who])=>{const c=now()-ago*M,r=c+mins*M;
+  BASE_T.push({id,text,loc,by,pri,status:'Resolved',owner:who,created:c,resolvedAt:r,resolvedBy:how,fix,resolver:who,dept:'IT',history:[{at:c,a:'Logged by '+by},{at:c+3*M,a:'Picked up · '+who},{at:r,a:(how==='suggestion'?'Resolved with suggested fix':'Resolved: '+fix)+' · '+who}]})});
+{const c=now()-1100*M;BASE_T.push({id:'T-2038',text:'Gym treadmill 3 screen is dead and the belt won\'t start.',loc:'Fitness center',by:'Spa',pri:'P3',status:'In progress',owner:'Unassigned',created:c,dept:'Engineering',fwd:true,note:'Not an IT device; needs Engineering.',history:[{at:c,a:'Logged by Spa'},{at:c+6*M,a:'Forwarded to Engineering: Not an IT device; needs Engineering. · Alex Rivera'},{at:c+40*M,a:'Engineering set status: In progress · Jordan Lee'}]})}
 
 let kb=BASE_KB.concat(store.get('learned',[]));
+{const u=store.get('uses',{});kb.forEach(e=>{if(u[e.id])e.uses=u[e.id]})}
 let tickets=store.get('tickets',null)||BASE_T;
 tickets.forEach(t=>{t.dept=t.dept||'IT';if(!t.history)t.history=[{at:t.created,a:'Logged by '+t.by}]});
 let results=store.get('results',{});
@@ -244,7 +277,7 @@ let sampleFn=null;
 const STOP=new Set('the a an is are was to of and in on for it its my our at with not after before has have had be been this that they them their guest says said just still once already every few some minutes room suite nothing'.split(' '));
 const toks=s=>String(s).toLowerCase().replace(/wi-fi/g,'wifi').replace(/key ?card/g,'keycard').match(/[a-z0-9]+/g)?.filter(w=>w.length>1&&!STOP.has(w))||[];
 function retrieve(text,n=4){const q=toks(text);
-  return kb.map(e=>{const k=new Set(toks(e.keys)),b=new Set(toks(e.title+' '+e.text));let s=0;for(const w of q){if(k.has(w))s+=3;else if(b.has(w))s+=1}return{e,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,n)}
+  return kb.map(e=>{const k=new Set(toks(e.keys)),b=new Set(toks(e.title+' '+e.text));let s=0;for(const w of q){if(k.has(w))s+=3;else if(b.has(w))s+=1}if(s>0)s+=Math.min(6,(e.uses||0)*2);return{e,s}}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,n)}
 function guessPri(text){const t=text.toLowerCase();
   if(/\b(vip|all|whole|outage|dinner|lunch|breakfast|service)\b/.test(t))return'P1';
   if(/\b(guest|room|suite|keycard|door|tv)\b/.test(t))return'P2';
@@ -278,7 +311,7 @@ Reply with JSON only:
   if(!v||!Array.isArray(v.steps))throw new Error('Unexpected answer');
   v.source='ai';return v}
 
-function save(){store.set('tickets',tickets);store.set('results',results);store.set('learned',kb.filter(e=>e.learned))}
+function save(){store.set('tickets',tickets);store.set('results',results);store.set('learned',kb.filter(e=>e.learned));store.set('uses',Object.fromEntries(kb.filter(e=>e.uses).map(e=>[e.id,e.uses])))}
 
 function renderKpis(){
   const open=tickets.filter(t=>t.status!=='Resolved'),res=tickets.filter(t=>t.status==='Resolved');
@@ -292,7 +325,7 @@ function filtered(){const q=toks($('fq').value),p=$('fp').value,s=$('fs').value,
    .sort((a,b)=>(a.status==='Resolved')-(b.status==='Resolved')||a.pri.localeCompare(b.pri)||(a.created+SLA[a.pri]*M)-(b.created+SLA[b.pri]*M))}
 
 function renderQueue(){const list=filtered();$('qcount').textContent=list.length+' shown';
-  $('queue').innerHTML=list.map(t=>{const s=slaInfo(t);return`<tr data-id="${esc(t.id)}" aria-selected="${t.id===sel}" tabindex="0"><td><span class="tid">${esc(t.id)}</span><br><span class="st ${esc(t.status.replace(' ',''))}">${esc(t.status)}</span></td><td><span class="sum">${esc(t.text)}</span><span class="loc">${t.dept!=='IT'?`<span class="dtag">→ ${esc(t.dept)}</span> · `:''}${esc(t.loc)} · ${esc(ago(t.created))}</span></td><td><span class="pr ${esc(t.pri)}">${esc(t.pri)}</span></td><td><span class="sla ${s.cls}">${esc(s.txt)}</span></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No tickets match.</td></tr>'}
+  $('queue').innerHTML=list.map(t=>{const s=slaInfo(t);return`<tr data-id="${esc(t.id)}" class="${t.status==='Resolved'?'isres':''}" aria-selected="${t.id===sel}" tabindex="0"><td><span class="tid">${esc(t.id)}</span><br><span class="st ${esc(t.status.replace(' ',''))}">${esc(t.status)}</span></td><td><span class="sum">${esc(t.text)}</span><span class="loc">${t.dept!=='IT'?`<span class="dtag">→ ${esc(t.dept)}</span> · `:''}${esc(t.loc)} · ${esc(ago(t.created))}</span></td><td><span class="pr ${esc(t.pri)}">${esc(t.pri)}</span></td><td><span class="sla ${s.cls}">${esc(s.txt)}</span></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No tickets match.</td></tr>'}
 
 function opts(list,v){return list.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}
 function renderTriage(status=''){const t=tickets.find(x=>x.id===sel);
@@ -308,7 +341,7 @@ function renderTriage(status=''){const t=tickets.find(x=>x.id===sel);
     <div><p class="h3">Confidence ${c}%</p><div class="bar"><i style="width:${c}%"></i></div></div>
     ${r.escalate?`<div><p class="h3">Escalation</p>${esc(r.escalate)}</div>`:''}
     <div><p class="h3">Sources</p><div class="srcl">${srcs.map(e=>`<div><b>${esc(e.id)}</b> ${esc(e.title)}</div>`).join('')||'<div>No matching notes yet.</div>'}</div></div></div></div>`}
-  h+=t.status==='Resolved'?`<div class="resolve"><p class="h3">Resolution</p>${esc(t.fix||'Resolved')}</div>`:`<div class="resolve"><label class="h3" for="fixT" style="display:block">Resolution notes (added to the knowledge base)</label><textarea id="fixT" placeholder="What fixed it? e.g. Reseated set-top box HDMI, switched input to IPTV"></textarea><div class="row"><button class="btn dark" id="resolve">Resolve ticket</button></div>
+  h+=t.status==='Resolved'?`<div class="resolve"><p class="h3">Resolution</p><p style="margin:0"><span class="how ${t.resolvedBy==='suggestion'?'s':'n'}">${t.resolvedBy==='suggestion'?'Suggested fix':'Own notes'}</span> ${esc(t.fix||'Resolved')}</p><div class="row"><button class="btn" id="reopen">Reopen ticket</button></div></div>`:`<div class="resolve"><p class="h3">Resolve this ticket</p>${r?`<div class="row" style="margin:0 0 10px"><button class="btn ok" id="resolveS">Resolved with suggested fix</button></div><label class="h3" for="fixT" style="display:block">Or explain what you did instead</label>`:`<label class="h3" for="fixT" style="display:block">What fixed it? Run a suggestion above for one-click resolve.</label>`}<textarea id="fixT" placeholder="e.g. Reseated set-top box HDMI, switched input to IPTV"></textarea><div class="row"><button class="btn dark" id="resolve">Resolve with my notes</button></div>
   <p class="h3" style="margin-top:14px">Not an IT issue? Forward it</p><div class="fwrow"><select id="fwTo" aria-label="Forward to department">${DEPTS.filter(d=>d!==t.dept).map(d=>`<option>${esc(d)}</option>`).join('')}</select><input type="text" id="fwN" placeholder="Note for the receiving team" aria-label="Forward note"><button class="btn" id="fwGo">Forward</button></div></div>`;
   h+=timeline(t,'resolve');
   $('triage').innerHTML=h}
@@ -329,7 +362,19 @@ function renderFwd(){const d=$('ffd').value,list=tickets.filter(t=>t.fwd&&(!d||t
 
 function renderKB(){const q=$('kbq').value.trim(),list=q?retrieve(q,50).map(x=>x.e):kb.slice().reverse();
   $('kb').innerHTML=list.map(e=>`<article class="kbi"><span class="tag">${esc(e.id)}</span> <span class="tag">${esc(e.type)}</span> <span class="tag">${esc(e.dept)}</span><h3>${esc(e.title)}</h3><p>${esc(e.text)}</p></article>`).join('')||'<p class="empty">No notes match.</p>'}
-function renderAll(s){renderKpis();renderQueue();renderTriage(s);renderKB();renderFwd()}
+function renderAll(s){renderKpis();renderQueue();renderTriage(s);renderKB();renderFwd();renderHist()}
+const dur=ms=>{const m=Math.max(1,Math.round(ms/M));return m<60?m+' min':Math.floor(m/60)+'h '+(m%60)+'m'};
+function renderHist(){if(!$('htab'))return;const q=toks($('hq').value),d=$('hd').value,hw=$('hh').value;
+  const res=tickets.filter(t=>t.status==='Resolved');
+  const bySug=res.filter(t=>t.resolvedBy==='suggestion').length,avg=res.length?res.reduce((a,t)=>a+(t.resolvedAt-t.created),0)/res.length:0;
+  const met=res.filter(t=>t.resolvedAt<=t.created+SLA[t.pri]*M).length;
+  $('hk').innerHTML=[[res.length,'Tickets resolved'],[res.length?Math.round(bySug/res.length*100)+'%':'—','Resolved with suggested fix'],[res.length?dur(avg):'—','Average time to resolve'],[res.length?Math.round(met/res.length*100)+'%':'—','Resolved within SLA'],[kb.filter(e=>e.learned).length,'Fixes learned']]
+    .map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const list=res.filter(t=>(!d||t.dept===d)&&(!hw||(t.resolvedBy||'notes')===hw)&&(!q.length||q.every(w=>toks(t.text+' '+t.loc+' '+t.id+' '+(t.fix||'')).some(x=>x.startsWith(w))))).sort((a,b)=>b.resolvedAt-a.resolvedAt);
+  $('hcount').textContent=list.length+' shown';
+  $('htab').innerHTML=list.map(t=>`<tr data-id="${esc(t.id)}" tabindex="0"><td><span class="tid">${esc(t.id)}</span><br><span class="pr ${esc(t.pri)}">${esc(t.pri)}</span></td><td><span class="sum">${esc(t.text)}</span><span class="loc">${esc(t.fix||'')}</span></td><td><span class="how ${t.resolvedBy==='suggestion'?'s':'n'}">${t.resolvedBy==='suggestion'?'Suggested fix':'Own notes'}</span><br><span class="loc">${esc(t.resolver||'')}</span></td><td class="hideS"><span class="sla ${t.resolvedAt<=t.created+SLA[t.pri]*M?'met':'breach'}">${esc(dur(t.resolvedAt-t.created))}</span><br><span class="loc">${esc(ago(t.resolvedAt))}</span></td></tr>`).join('')||'<tr><td colspan="4" class="empty">No resolved tickets match.</td></tr>';
+  const ev=[];tickets.forEach(t=>(t.history||[]).forEach(x=>{if(!d||t.dept===d)ev.push({...x,id:t.id})}));
+  $('feed').innerHTML=ev.sort((a,b)=>b.at-a.at).slice(0,120).map(x=>`<li><time>${esc(ago(x.at))}</time><span><b>${esc(x.id)}</b> ${esc(x.a)}</span></li>`).join('')||'<li><span></span><span>No activity yet.</span></li>'}
 
 function pick(id){sel=id;renderQueue();renderTriage()}
 $('queue').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(r)pick(r.dataset.id)});
@@ -338,13 +383,16 @@ $('queue').addEventListener('keydown',e=>{const r=e.target.closest('tr[data-id]'
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=e.key==='ArrowDown'?r.nextElementSibling:r.previousElementSibling;if(n?.dataset.id){pick(n.dataset.id);$('queue').querySelector(`tr[data-id="${CSS.escape(n.dataset.id)}"]`)?.focus()}}});
 ['fq','fp','fs','fd'].forEach(id=>$(id).addEventListener('input',renderQueue));
 $('kbq').addEventListener('input',renderKB);
-const VIEWS={vQ:'viewQ',vF:'viewF',vK:'viewK'};
-function show(v){for(const[b,m]of Object.entries(VIEWS)){$(m).hidden=b!==v;$(b).setAttribute('aria-pressed',String(b===v))}if(v==='vK')renderKB();if(v==='vF')renderFwd()}
+['hq','hd','hh'].forEach(id=>$(id).addEventListener('input',renderHist));
+$('htab').addEventListener('click',e=>{const r=e.target.closest('tr[data-id]');if(!r)return;sel=r.dataset.id;$('fs').value='';if(user?.role!=='Department head')$('fd').value=tickets.find(t=>t.id===sel)?.dept||'IT';show('vQ');renderQueue();renderTriage()});
+const VIEWS={vQ:'viewQ',vF:'viewF',vH:'viewH',vK:'viewK'};
+function show(v){for(const[b,m]of Object.entries(VIEWS)){$(m).hidden=b!==v;$(b).setAttribute('aria-pressed',String(b===v))}if(v==='vK')renderKB();if(v==='vF')renderFwd();if(v==='vH')renderHist()}
 Object.keys(VIEWS).forEach(b=>$(b).addEventListener('click',()=>show(b)));
 const dOpts=DEPTS.map(d=>`<option>${esc(d)}</option>`).join('');
 $('cBy').innerHTML=dOpts;$('cBy').value='IT';$('cTo').innerHTML=dOpts;$('cTo').value='Engineering';
 $('fd').innerHTML+=DEPTS.filter(d=>d!=='IT').map(d=>`<option>${esc(d)}</option>`).join('');
 $('ffd').innerHTML+=DEPTS.map(d=>`<option>${esc(d)}</option>`).join('');
+$('hd').innerHTML+=DEPTS.map(d=>`<option>${esc(d)}</option>`).join('');
 const cPri=()=>$('cP').value||guessPri($('cT').value);
 const cSla=()=>{$('cSla').textContent=$('cT').value.trim()||$('cP').value?cPri()+' · respond within '+slaLabel(cPri()):'Set from priority'};
 ['cT','cP'].forEach(id=>$(id).addEventListener('input',cSla));
@@ -367,7 +415,7 @@ $('fdet').addEventListener('click',e=>{const t=tickets.find(x=>x.id===fsel);if(!
 $('addT').addEventListener('click',()=>{const v=$('newT').value.trim();if(!v)return;
   const n=Math.max(2040,...tickets.map(t=>+t.id.split('-')[1]||0))+1,m=v.match(/\b(room|suite)\s*\d+/i);
   tickets.unshift({id:'T-'+n,text:v,loc:m?m[0][0].toUpperCase()+m[0].slice(1):$('newD').value,by:$('newD').value,pri:guessPri(v),status:'New',owner:'Unassigned',created:now(),dept:'IT',history:[{at:now(),a:'Logged by '+$('newD').value}]});
-  sel='T-'+n;$('newT').value='';$('fs').value='open';save();renderAll('Ticket created. Run a suggestion to triage it.')});
+  sel='T-'+n;$('newT').value='';$('fs').value='';save();renderAll('Ticket created. Run a suggestion to triage it.')});
 $('triage').addEventListener('change',e=>{const t=tickets.find(x=>x.id===sel);if(!t)return;
   if(e.target.id==='eS'){t.status=e.target.value;if(t.status==='Resolved')t.resolvedAt=t.resolvedAt||now();else delete t.resolvedAt;hist(t,'Status: '+t.status)}
   if(e.target.id==='eP'){t.pri=e.target.value;hist(t,'Priority: '+t.pri)}
@@ -381,10 +429,19 @@ $('triage').addEventListener('click',async e=>{const t=tickets.find(x=>x.id===se
     e.target.disabled=true;$('st').textContent='Analysing ticket against knowledge base…';
     try{results[t.id]=await aiSuggest(t);if(t.status==='New')t.status='In progress';save();renderAll('AI suggestion ready.')}
     catch(err){results[t.id]=localSuggest(t);save();renderAll(err&&err.code==='rate_limited'?'AI is busy; showing the knowledge base match. Try again shortly.':'AI could not answer; showing the knowledge base match.')}}
-  if(id==='resolve'){const f=$('fixT').value.trim();if(!f){$('fixT').focus();return}
-    t.status='Resolved';t.fix=f;t.resolvedAt=now();hist(t,'Resolved: '+f);
-    kb.push({id:'PAST-'+t.id.split('-')[1],type:'Past fix',dept:results[t.id]?.category||'IT',title:t.text.slice(0,80),text:'Resolved: '+f,keys:toks(t.text+' '+f).join(' '),learned:true});
-    sel=filtered().find(x=>x.status!=='Resolved')?.id||t.id;save();renderAll('Resolved and added to the knowledge base.')}});
+  if(id==='resolveS'){const r=results[t.id];if(!r)return;
+    resolveTicket(t,'suggestion','Followed the suggested fix: '+r.summary,r);renderAll('Resolved with the suggested fix. Playbook will rank this answer higher next time.')}
+  if(id==='resolve'){const f=$('fixT').value.trim();if(!f){$('fixT').focus();$('st').textContent='Explain what you did, or use the suggested fix button.';return}
+    resolveTicket(t,'notes',f,results[t.id]);renderAll('Resolved. Your fix was added to the knowledge base.')}
+  if(id==='reopen'){t.status='In progress';delete t.resolvedAt;delete t.resolvedBy;hist(t,'Reopened');save();renderAll('Ticket reopened.')}});
+function resolveTicket(t,how,fix,r){
+  t.status='Resolved';t.fix=fix;t.resolvedAt=now();t.resolvedBy=how;t.resolver=user?.name||'';
+  hist(t,how==='suggestion'?'Resolved with suggested fix':'Resolved: '+fix);
+  kb=kb.filter(e=>e.id!=='PAST-'+t.id.split('-')[1]);
+  if(how==='suggestion'){(r.sources||[]).forEach(id=>{const e=kb.find(x=>x.id===id);if(e)e.uses=(e.uses||0)+1});
+    kb.push({id:'PAST-'+t.id.split('-')[1],type:'Past fix',dept:r.category||'IT',title:t.text.slice(0,80),text:'Resolved: followed the suggested fix ('+r.summary+'). Steps: '+(r.steps||[]).join(' '),keys:toks(t.text+' '+r.summary).join(' '),learned:true})}
+  else kb.push({id:'PAST-'+t.id.split('-')[1],type:'Past fix',dept:r?.category||'IT',title:t.text.slice(0,80),text:'Resolved: '+fix,keys:toks(t.text+' '+fix).join(' '),learned:true});
+  save()}
 
 // ---------- Sign-in ----------
 const ss={get(){try{return JSON.parse(sessionStorage.getItem('pb_user'))}catch(e){return null}},set(u){try{u?sessionStorage.setItem('pb_user',JSON.stringify(u)):sessionStorage.removeItem('pb_user')}catch(e){}}};
@@ -404,11 +461,11 @@ function applyUser(){
   $('who').innerHTML=`<span class="av" aria-hidden="true">${esc(initials(user.name))}</span><span class="wn"><b>${esc(user.name)}</b><span>${esc(user.role)}${user.role==='Department head'?' · '+esc(user.dept):''} · ${esc(user.provider)}</span></span><button class="btn" id="signOut" type="button">Sign out</button>`;
   if(user.role==='IT agent'&&!TEAM.includes(user.name))TEAM.splice(1,0,user.name);
   const head=user.role==='Department head',staff=user.role==='Staff';
-  $('vQ').hidden=staff;$('vK').hidden=staff;
+  $('vQ').hidden=staff;$('vK').hidden=staff;$('vH').hidden=staff;$('hd').disabled=head;$('hd').value=head?user.dept:'';
   $('fd').disabled=head;if(head){$('fd').value=user.dept;$('ffd').value=user.dept;$('cBy').value=user.dept}
   show(staff?'vF':'vQ');sel=filtered().find(t=>t.status!=='Resolved')?.id||filtered()[0]?.id||null;renderAll()}
 $('who').addEventListener('click',e=>{if(e.target.id!=='signOut')return;
-  user=null;ss.set(null);$('fd').disabled=false;$('fd').value='IT';$('ffd').value='';$('vQ').hidden=false;$('vK').hidden=false;
+  user=null;ss.set(null);$('fd').disabled=false;$('fd').value='IT';$('ffd').value='';$('vQ').hidden=false;$('vK').hidden=false;$('vH').hidden=false;$('hd').disabled=false;$('hd').value='';
   note('You have signed out.');applyUser()});
 
 user=ss.get();
