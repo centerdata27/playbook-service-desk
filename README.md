@@ -41,6 +41,20 @@ ticket text ──► tokenize ──► score against knowledge base (keywords 
 
 It's one self-contained `index.html` file (vanilla JavaScript, no build step). State is saved in the browser's `localStorage`.
 
+## Plugs into the systems a hotel already has
+
+The demo runs on sample data, but Playbook is designed to sit **on top of** existing tools, not replace them. The hotel keeps its ticketing system and Playbook adds the triage and suggested fixes.
+
+| Data Playbook needs | Where it already lives | How it gets in |
+|---|---|---|
+| Incoming tickets | ServiceNow, Jira Service Management, Freshservice, Zendesk, HotSOS-style hotel work-order tools, or a shared IT inbox | REST API polling or webhooks on new tickets; email parsing for inbox-based teams |
+| Years of past fixes | Resolved tickets and their resolution notes in the same system | One-time export (API or CSV) indexed into the knowledge base, then kept in sync |
+| Device notes and manuals | Vendor PDFs, SharePoint/OneDrive, internal wikis | Document ingestion and chunking for search |
+| Locations and guests affected | Property management system (rooms, VIP flags) | Read-only lookup to set priority (for example a VIP in-house means P1) |
+| Forwarding to other departments | Work-order and messaging tools (Engineering, Housekeeping), Microsoft Teams, email | Create the work order or send the handoff message through their API |
+
+Suggestions get written back to the original ticket as an internal note, so staff keep working in the tool they already know.
+
 ## Run it locally
 
 ```bash
@@ -51,6 +65,7 @@ open index.html   # or: python3 -m http.server and visit localhost:8000
 
 ## Roadmap
 
+- First connector: pull tickets from an existing ticketing system's API and write suggestions back as internal notes
 - Python (FastAPI) backend with a shared ticket database, so each department head sees their own queue
 - Ingest real device manuals (PDF) and years of ticket history with embeddings-based search
 - Email / Microsoft Teams notifications when tickets are forwarded
