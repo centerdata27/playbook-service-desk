@@ -90,6 +90,7 @@ ol.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;
 .srcl{display:grid;gap:6px}.srcl div{font-size:12.5px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--sub)}
 .srcl b{color:var(--acc);font-weight:600}
 .tag{font-size:11.5px;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.otag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:#e8f0fb;color:#1d4f91}
 .resolve{padding:12px 16px;border-top:1px solid var(--line);background:var(--sub)}
 .resolve .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .empty{padding:40px 16px;text-align:center;color:var(--mute)}
@@ -238,6 +239,10 @@ ol.steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('pb3_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pb3_'+k,JSON.stringify(v))}catch(e){}}};
+// ---------- Halcyon bus: shared with InTell and Switchboard (same origin, localStorage) ----------
+const HB={key:'halcyon_bus_v1',read(){try{return JSON.parse(localStorage.getItem(this.key))||[]}catch(e){return[]}},
+  emit(type,from,data){const ev={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),type,from,at:Date.now(),data};const all=this.read();all.push(ev);try{localStorage.setItem(this.key,JSON.stringify(all.slice(-400)))}catch(e){}return ev},
+  on(f){window.addEventListener('storage',e=>{if(e.key===this.key||e.key===null)f()})}};
 const SLA={P1:30,P2:120,P3:480,P4:1440};
 const TEAM=['Unassigned','K. Delacruz','IT on-call','Network vendor','AV vendor','POS vendor','Engineering'];
 const STATUSES=['New','In progress','Resolved'];
@@ -282,7 +287,22 @@ let kb=BASE_KB.concat(store.get('learned',[]));
 {const u=store.get('uses',{});kb.forEach(e=>{if(u[e.id])e.uses=u[e.id]})}
 let tickets=store.get('tickets',null)||BASE_T;
 tickets.forEach(t=>{t.dept=t.dept||'IT';if(!t.history)t.history=[{at:t.created,a:'Logged by '+t.by}]});
+const PRI_FROM={emergency:'P1',high:'P2',normal:'P3',low:'P4'};
+const DEPT_TO_BUS={'Engineering':'engineering','Housekeeping':'housekeeping','Front Office':'front_desk','Concierge':'front_desk'};
+const nextId=()=>'T-'+(Math.max(2040,...tickets.map(t=>+t.id.split('-')[1]||0))+1);
+function syncBus(){let changed=false;const evs=HB.read();
+  for(const ev of evs){const d=ev.data||{};
+    if(ev.type==='request.created'&&ev.from!=='playbook'&&d.department==='it'&&!tickets.some(t=>t.extRef===d.ref)){
+      const origin=ev.from==='intell'?'InTell':'Switchboard',id=nextId(),merged=(d.sources||[]).length>1;
+      tickets.unshift({id,text:d.summary,loc:d.location||(d.room?'Room '+d.room:'Unknown'),by:origin==='InTell'?'Guest via InTell':'Switchboard',pri:/^P[1-4]$/.test(d.priority)?d.priority:(PRI_FROM[d.priority]||'P3'),status:'New',owner:'Unassigned',created:ev.at,dept:'IT',extRef:d.ref,origin,sources:d.sources||[],_busSent:'New',
+        history:[{at:ev.at,a:'Arrived from '+origin+(merged?' · merged from '+d.sources.join(', '):'')+' · ref '+d.ref}]});
+      HB.emit('request.accepted','playbook',{ref:d.ref,ticket:id});changed=true}
+    if(ev.type==='request.status'&&ev.from==='intell'){const t=tickets.find(x=>x.id===d.ref&&x.fwd);
+      if(t&&d.status==='resolved'&&t.status!=='Resolved'){t.status='Resolved';t.resolvedAt=ev.at;t._busSent='Resolved';(t.history=t.history||[]).push({at:ev.at,a:t.dept+' marked it done in InTell'});changed=true}}}
+  if(changed)save();return changed}
+
 let results=store.get('results',{});
+syncBus();
 let fsel=null;
 let sel=tickets.find(t=>t.status!=='Resolved')?.id||tickets[0]?.id;
 let sampleFn=null;
@@ -324,7 +344,9 @@ Reply with JSON only:
   if(!v||!Array.isArray(v.steps))throw new Error('Unexpected answer');
   v.source='ai';return v}
 
-function save(){store.set('tickets',tickets);store.set('results',results);store.set('learned',kb.filter(e=>e.learned));store.set('uses',Object.fromEntries(kb.filter(e=>e.uses).map(e=>[e.id,e.uses])))}
+function busOut(){for(const t of tickets){if(t.extRef&&t._busSent!==t.status){t._busSent=t.status;
+  HB.emit('request.status','playbook',{ref:t.extRef,ticket:t.id,status:t.status==='Resolved'?'resolved':t.status==='In progress'?'in_progress':'open',note:t.status==='Resolved'?(t.fix||''):'',by:t.resolver||t.owner||''})}}}
+function save(){busOut();store.set('tickets',tickets);store.set('results',results);store.set('learned',kb.filter(e=>e.learned));store.set('uses',Object.fromEntries(kb.filter(e=>e.uses).map(e=>[e.id,e.uses])))}
 
 function renderKpis(){
   const open=tickets.filter(t=>t.status!=='Resolved'),res=tickets.filter(t=>t.status==='Resolved');
@@ -338,7 +360,7 @@ function filtered(){const q=toks($('fq').value),p=$('fp').value,s=$('fs').value,
    .sort((a,b)=>(a.status==='Resolved')-(b.status==='Resolved')||a.pri.localeCompare(b.pri)||(a.created+SLA[a.pri]*M)-(b.created+SLA[b.pri]*M))}
 
 function renderQueue(){const list=filtered();$('qcount').textContent=list.length+' shown';
-  $('queue').innerHTML=list.map(t=>{const s=slaInfo(t);return`<tr data-id="${esc(t.id)}" class="${t.status==='Resolved'?'isres':''}" aria-selected="${t.id===sel}" tabindex="0"><td><span class="tid">${esc(t.id)}</span><br><span class="st ${esc(t.status.replace(' ',''))}">${esc(t.status)}</span></td><td><span class="sum">${esc(t.text)}</span><span class="loc">${t.dept!=='IT'?`<span class="dtag">→ ${esc(t.dept)}</span> · `:''}${esc(t.loc)} · ${esc(ago(t.created))}</span></td><td><span class="pr ${esc(t.pri)}">${esc(t.pri)}</span></td><td><span class="sla ${s.cls}">${esc(s.txt)}</span></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No tickets match.</td></tr>'}
+  $('queue').innerHTML=list.map(t=>{const s=slaInfo(t);return`<tr data-id="${esc(t.id)}" class="${t.status==='Resolved'?'isres':''}" aria-selected="${t.id===sel}" tabindex="0"><td><span class="tid">${esc(t.id)}</span><br><span class="st ${esc(t.status.replace(' ',''))}">${esc(t.status)}</span></td><td><span class="sum">${esc(t.text)}</span><span class="loc">${t.origin?`<span class="otag">via ${esc(t.origin)}</span> · `:''}${t.dept!=='IT'?`<span class="dtag">→ ${esc(t.dept)}</span> · `:''}${esc(t.loc)} · ${esc(ago(t.created))}</span></td><td><span class="pr ${esc(t.pri)}">${esc(t.pri)}</span></td><td><span class="sla ${s.cls}">${esc(s.txt)}</span></td></tr>`}).join('')||'<tr><td colspan="4" class="empty">No tickets match.</td></tr>'}
 
 function opts(list,v){return list.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}
 function renderTriage(status=''){const t=tickets.find(x=>x.id===sel);
@@ -366,7 +388,8 @@ Issue: ${t.text}
 Note: ${t.note||'—'}
 Response target: ${slaLabel(t.pri)} (${slaInfo(t).txt})
 Sent from Playbook IT Service Desk`}
-function forward(t,to,note){t.dept=to;if(note)t.note=note;t.fwd=true;t.status=t.status==='Resolved'?'New':t.status;t.owner='Unassigned';hist(t,'Forwarded to '+to+(note?': '+note:''))}
+function forward(t,to,note){t.dept=to;if(note)t.note=note;t.fwd=true;t.status=t.status==='Resolved'?'New':t.status;t.owner='Unassigned';hist(t,'Forwarded to '+to+(note?': '+note:''));
+  if(DEPT_TO_BUS[to]){const m=String(t.loc||'').match(/\d{3,4}/);HB.emit('request.created','playbook',{ref:t.id,room:m?m[0]:null,location:t.loc,summary:t.text,department:DEPT_TO_BUS[to],priority:t.pri,language:'en',note:note||''});hist(t,'Sent to the '+to+' lane in InTell')}}
 function renderFwd(){const d=$('ffd').value,list=tickets.filter(t=>t.fwd&&(!d||t.dept===d)).sort((a,b)=>(a.status==='Resolved')-(b.status==='Resolved')||b.history.at(-1).at-a.history.at(-1).at);
   $('fwd').innerHTML=list.map(t=>`<tr data-id="${esc(t.id)}" aria-selected="${t.id===fsel}" tabindex="0"><td><span class="tid">${esc(t.id)}</span><br><span class="pr ${esc(t.pri)}">${esc(t.pri)}</span></td><td><span class="dtag">${esc(t.dept)}</span></td><td><span class="sum">${esc(t.text)}</span><span class="loc">${esc(t.loc)} · ${esc(ago(t.created))}</span></td><td><span class="st ${esc(t.status.replace(' ',''))}">${esc(t.status)}</span><br><span class="sla ${slaInfo(t).cls}">${esc(slaInfo(t).txt)}</span></td></tr>`).join('')||'<tr><td colspan="4" class="empty">Nothing forwarded yet. Create a ticket on the left.</td></tr>';
   const t=tickets.find(x=>x.id===fsel&&x.fwd);
@@ -429,7 +452,7 @@ $('addT').addEventListener('click',()=>{const v=$('newT').value.trim();if(!v)ret
   const n=Math.max(2040,...tickets.map(t=>+t.id.split('-')[1]||0))+1,m=v.match(/\b(room|suite)\s*\d+/i);
   tickets.unshift({id:'T-'+n,text:v,loc:m?m[0][0].toUpperCase()+m[0].slice(1):$('newD').value,by:$('newD').value,pri:guessPri(v),status:'New',owner:'Unassigned',created:now(),dept:'IT',history:[{at:now(),a:'Logged by '+$('newD').value}]});
   sel='T-'+n;$('newT').value='';$('fs').value='';save();renderAll('Ticket created. Run a suggestion to triage it.')});
-$('triage').addEventListener('change',e=>{const t=tickets.find(x=>x.id===sel);if(!t)return;
+$('triage').addEventListener('change',e=>{if(!['eS','eP','eO'].includes(e.target.id))return;const t=tickets.find(x=>x.id===sel);if(!t)return;
   if(e.target.id==='eS'){t.status=e.target.value;if(t.status==='Resolved')t.resolvedAt=t.resolvedAt||now();else delete t.resolvedAt;hist(t,'Status: '+t.status)}
   if(e.target.id==='eP'){t.pri=e.target.value;hist(t,'Priority: '+t.pri)}
   if(e.target.id==='eO'){t.owner=e.target.value;hist(t,'Assigned to '+t.owner);if(t.status==='New'&&t.owner!=='Unassigned')t.status='In progress'}
@@ -483,6 +506,7 @@ $('who').addEventListener('click',e=>{if(e.target.id!=='signOut')return;
 
 user=ss.get();
 renderAll();applyUser();
+HB.on(()=>{if(syncBus()){if(!sel||!tickets.find(t=>t.id===sel))sel=filtered()[0]?.id;renderAll('New ticket arrived from a linked system.')}});
 const tick=setInterval(()=>{renderKpis();renderQueue()},30000);
 try{window.claude?.use?.('sample')?.then(s=>{sampleFn=s}).catch(()=>{})}catch(e){}
 }
